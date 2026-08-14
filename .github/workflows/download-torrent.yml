@@ -3,6 +3,9 @@ name: Download Torrent
 on:
   workflow_dispatch:
     inputs:
+      FILE_INDEX:
+        description: 'FILE_INDEX (leave blank to download all files)'
+        required: false
       MAGNET:
         description: 'MAGNET'
         required: true
@@ -16,13 +19,20 @@ jobs:
 
     steps:
       - name: Download Torrent
-        run: aria2c --seed-time=0 "${{ github.event.inputs.MAGNET }}"
+        run: |
+          if [[ -n "${{ inputs.FILE_INDEX }}" ]]; then
+            aria2c --select-file="${{ inputs.FILE_INDEX }}" --seed-time=0 "${{ inputs.MAGNET }}"
+          else
+            aria2c --seed-time=0 "${{ inputs.MAGNET }}"
+          fi
+
+          rm -f *.aria2
 
       - name: Zip Downloaded Torrent
-        run: zip -r "${{ github.event.inputs.ARCHIVE_NAME }}.zip" *
+        run: zip -r -s 1900m "${{ inputs.ARCHIVE_NAME }}.zip" *
 
       - name: Create Release on GitHub
         uses: softprops/action-gh-release@v3
         with:
           draft: true
-          files: "*.zip"
+          files: "*.z*"
